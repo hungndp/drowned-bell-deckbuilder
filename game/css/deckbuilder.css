@@ -94,6 +94,9 @@ button{font-family:inherit;cursor:pointer}
 .card.upgraded h4{color:#1d6e4a}
 button.card:hover:not(:disabled){transform:translateY(-16px) scale(1.045);box-shadow:0 22px 36px rgba(0,0,0,.65);z-index:6}
 button.card.selected{transform:translateY(-22px) scale(1.06);outline:3px solid var(--brass);z-index:7}
+/* v2: a card whose pitch would ring the Toll right now glows brass */
+button.card.ringer{outline:3px solid var(--brass);outline-offset:2px;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 26px rgba(232,182,76,.85);transform:translateY(-10px)}
 button.card:disabled{filter:saturate(.45) brightness(.82);cursor:default}
 .card.small{width:138px;height:200px;padding:7px 8px}
 .card.small h4{font-size:14px;min-height:32px;padding-left:22px}
@@ -125,7 +128,14 @@ button.enemy-pick.targetable:hover{background:rgba(232,182,76,.14)}
 .turn-banner{font-size:15px;letter-spacing:3px;color:var(--dim);font-variant:small-caps}
 .combat-log{position:absolute;left:330px;top:150px;width:310px;max-height:190px;overflow:hidden;font-size:13.5px;line-height:1.45;
   color:var(--dim);background:rgba(4,24,32,.55);border:1px solid #1d556166;border-radius:10px;padding:8px 12px}
-.combat-log b{color:var(--ink)} .combat-log .toll-line{color:var(--brass);font-weight:bold}
+.combat-log b{color:var(--ink)}
+.combat-log .toll-line{color:var(--brass);font-weight:bold;background:rgba(232,182,76,.16);
+  border-left:3px solid var(--brass);padding:2px 7px;margin:2px -4px;border-radius:4px}
+.combat-log .pitch-line::before{content:"♪ ";font-weight:bold}
+.combat-log .log-low::before{color:#6fc3ff}.combat-log .log-mid::before{color:#6fe3a5}
+.combat-log .log-high::before{color:#ffb84d}
+.combat-log .log-low b{color:#a8dcff}.combat-log .log-mid b{color:#a9f2c9}
+.combat-log .log-high b{color:#ffd9a0}
 .floater{position:absolute;font-size:30px;font-weight:bold;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.6);z-index:9;
   animation:float-up 1.25s ease forwards;pointer-events:none}
 @keyframes float-up{to{transform:translateY(-64px);opacity:0}}
@@ -188,13 +198,24 @@ button.enemy-pick.targetable:hover{background:rgba(232,182,76,.14)}
 .map-board svg.edges{position:absolute;inset:0;width:100%;height:100%}
 .map-node{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;display:grid;place-items:center;
   font-size:23px;border:3px solid #3d6b72;background:radial-gradient(circle at 35% 30%,#17505e,#082a34);color:var(--ink);z-index:2}
-.map-node .node-lab{position:absolute;top:48px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:1px;color:var(--dim);white-space:nowrap}
+.map-node .node-lab{position:absolute;top:49px;left:50%;transform:translateX(-50%);font-size:10.5px;letter-spacing:1px;
+  color:#cfe8e2;white-space:nowrap;background:rgba(4,24,32,.88);border:1px solid #2e7d8455;
+  padding:1px 7px;border-radius:999px;pointer-events:none;z-index:3}
+.map-node .node-lab.above{top:auto;bottom:49px}
+.map-node .node-lab.side-r{top:50%;left:52px;transform:translateY(-50%)}
+.map-node .node-lab.side-l{top:50%;left:auto;right:52px;transform:translateY(-50%)}
+.map-node .node-lab.boss-lab{top:auto;bottom:5px;color:#ffd9d2;border-color:#b3392f88}
+.map-node .reach-lab{color:#2a1c05;background:linear-gradient(180deg,#ffd97a,var(--brass));
+  border-color:#ffe9b0;font-weight:bold}
+.map-node .you-lab{color:#06222b;background:#eafffb;border-color:#fff;font-weight:bold}
+.map-legend .legend-reach{color:var(--brass);font-weight:bold}
 .map-node.boss{width:72px;height:72px;margin:-36px 0 0 -36px;font-size:32px;border-color:var(--red);background:radial-gradient(circle at 35% 30%,#6e2a24,#33110e)}
 .map-node.elite{border-color:var(--violet)} .map-node.shop{border-color:var(--brass)} .map-node.rest{border-color:var(--green)}
 .map-node.event{border-color:var(--blue)} .map-node.treasure{border-color:#ffd97a}
 .map-node.done{opacity:.45;filter:grayscale(.6)}
 .map-node.here{outline:3px solid #fff;box-shadow:0 0 22px rgba(255,255,255,.55)}
-.map-node.reachable{border-color:var(--brass);box-shadow:0 0 18px rgba(232,182,76,.75);animation:pulse 1.2s infinite;cursor:pointer}
+.map-node.reachable{border-color:var(--brass);background:radial-gradient(circle at 35% 30%,#5c4512,#2e2106);
+  box-shadow:0 0 0 3px rgba(232,182,76,.45),0 0 22px rgba(232,182,76,.9);animation:pulse 1.2s infinite;cursor:pointer;z-index:4}
 .map-node.reachable:hover{transform:scale(1.14)}
 .map-node:disabled{cursor:default}
 .act-tabs{display:flex;gap:8px}

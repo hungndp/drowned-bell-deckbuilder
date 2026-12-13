@@ -21,7 +21,11 @@ export function backdropHtml() {
 
 /* ---------------- generated SVG art (no image files, all original) ---------------- */
 export function creatureSvg(shape, hue, size = 170) {
-  const main = `hsl(${hue} 55% 46%)`;
+  // v2 depth: bodies fill with a light→main→dark radial gradient (lit from the
+  // upper left, like the backdrop rays) instead of one flat tone, over a soft
+  // ground shadow, so sprites sit IN the water instead of on top of it.
+  const gradId = `cg-${shape}-${hue}`;
+  const main = `url(#${gradId})`;
   const dark = `hsl(${hue} 60% 28%)`;
   const light = `hsl(${hue} 75% 68%)`;
   const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0a1c22"/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="${r / 2.6}" fill="#eafffb"/>`;
@@ -89,15 +93,69 @@ export function creatureSvg(shape, hue, size = 170) {
       ${shape === 'wright' ? `<rect x="112" y="66" width="34" height="18" rx="4" fill="${accent}" transform="rotate(28 129 75)"/><rect x="118" y="80" width="8" height="42" fill="${dark}" transform="rotate(28 122 100)"/>` : ''}
       ${shape === 'nun' ? `<rect x="110" y="82" width="26" height="36" rx="6" fill="none" stroke="${accent}" stroke-width="5"/><circle cx="123" cy="100" r="9" fill="${accent}"/>` : ''}`;
   }
-  return `<svg class="body" width="${size}" height="${size}" viewBox="0 0 160 160" role="img" aria-label="${esc(shape)}">${body}</svg>`;
+  return `<svg class="body" width="${size}" height="${size}" viewBox="0 0 160 160" role="img" aria-label="${esc(shape)}">
+    <defs><radialGradient id="${gradId}" cx="0.36" cy="0.28" r="0.95">
+      <stop offset="0" stop-color="hsl(${hue} 78% 66%)"/><stop offset="0.55" stop-color="hsl(${hue} 55% 46%)"/>
+      <stop offset="1" stop-color="hsl(${hue} 62% 26%)"/></radialGradient></defs>
+    <ellipse cx="80" cy="147" rx="47" ry="9" fill="rgba(0,0,0,.38)"/>${body}</svg>`;
 }
 
-/** Card art: pitch-coloured sea, a bell, and note dots at the card's pitch height. */
+/**
+ * Card art: pitch-coloured sea + an EFFECT-FAMILY glyph (v2 — v1 drew the same
+ * X on every Attack and the same shield on every Skill, so a hand read as
+ * three repeated icons). The family is derived from the card's actual effect
+ * table, so the picture can never lie about what the card does:
+ * multi-hit slashes, all-enemies bell-wave, poison flask, hex eye, block
+ * shield, heal heart, draw fan, energy bolt, strength fist, power bell/star,
+ * gold coin, hybrid blade+shield. A small family word under the glyph makes
+ * the distinction legible at screenshot size; note dots still mark pitch.
+ */
+export function cardFamily(card) {
+  const fx = card.fx || {};
+  if (fx.pwr) return fx.pwr[0] === 'toll' ? 'toll-power' : fx.pwr[0] === 'poison' ? 'poison'
+    : fx.pwr[0] === 'block' ? 'block' : fx.pwr[0] === 'str' ? 'strength'
+      : fx.pwr[0] === 'energy' ? 'energy' : 'draw';
+  if (fx.aoe && fx.dmg) return 'aoe';
+  if (fx.aoe && fx.poison) return 'poison-aoe';
+  if (fx.dmg && fx.hits) return 'multi-hit';
+  if (fx.dmg && fx.block) return 'blade-shield';
+  if (fx.dmg && fx.poison) return 'venom-blade';
+  if (fx.dmg) return 'strike';
+  if (fx.poison) return 'poison';
+  if (fx.heal && !fx.block) return 'heal';
+  if (fx.block) return 'block';
+  if (fx.weak || fx.vuln) return 'hex';
+  if (fx.energy) return 'energy';
+  if (fx.draw) return 'draw';
+  if (fx.str) return 'strength';
+  if (fx.gold) return 'gold';
+  return 'toll-power';
+}
+
+const FAMILY_ART = {
+  // [word, inner SVG around centre (74,36), drawn cream on the pitch sea]
+  strike: ['STRIKE', '<path d="M52 58 L92 16 L96 12 L94 22 L60 62 L54 64Z"/><path d="M48 52 L60 64 M44 62 L52 54"/>'],
+  'multi-hit': ['MULTI-HIT', '<path d="M44 60 L72 16 M66 64 L94 20 M88 64 L112 26"/><circle cx="74" cy="14" r="3.5"/><circle cx="96" cy="18" r="3.5"/>'],
+  aoe: ['ALL FOES', '<path d="M74 12 Q92 20 93 40 L97 50 H51 L55 40 Q56 20 74 12Z"/><circle cx="74" cy="58" r="5"/><path d="M38 30 Q30 42 38 54 M110 30 Q118 42 110 54"/>'],
+  poison: ['POISON', '<path d="M66 12 H82 M70 12 V28 L56 52 Q54 62 64 62 H84 Q94 62 92 52 L78 28 V12"/><circle cx="68" cy="50" r="4"/><circle cx="80" cy="42" r="3"/><path d="M60 44 H88"/>'],
+  'poison-aoe': ['POISON ALL', '<path d="M74 16 Q84 30 84 40 A10 10 0 1 1 64 40 Q64 30 74 16Z"/><path d="M40 26 Q33 38 40 50 M108 26 Q115 38 108 50"/>'],
+  'venom-blade': ['VENOM', '<path d="M54 58 L90 18 L94 14 L92 24 L62 60Z"/><path d="M98 44 Q104 52 104 57 A6 6 0 1 1 92 57 Q92 52 98 44Z"/>'],
+  'blade-shield': ['STRIKE+GUARD', '<path d="M58 16 L88 28 V42 Q88 56 58 64 Q28 56 28 42 V28Z" transform="translate(16 -2)"/><path d="M56 56 L92 16"/>'],
+  block: ['BLOCK', '<path d="M74 10 L102 20 V40 Q102 58 74 68 Q46 58 46 40 V20Z"/><path d="M74 18 V60 M54 30 H94"/><circle cx="74" cy="39" r="6"/>'],
+  heal: ['HEAL', '<path d="M74 62 Q44 42 48 26 Q52 13 66 16 Q74 18 74 27 Q74 18 82 16 Q96 13 100 26 Q104 42 74 62Z"/><path d="M74 30 V48 M65 39 H83"/>'],
+  hex: ['HEX', '<path d="M38 39 Q56 18 74 18 Q92 18 110 39 Q92 60 74 60 Q56 60 38 39Z"/><circle cx="74" cy="39" r="11"/><circle cx="74" cy="39" r="4" fill="rgba(255,248,220,.92)"/><path d="M48 16 L42 8 M74 14 V5 M100 16 L106 8"/>'],
+  draw: ['DRAW', '<rect x="48" y="18" width="30" height="42" rx="4" transform="rotate(-14 63 39)"/><rect x="70" y="16" width="30" height="42" rx="4" transform="rotate(12 85 37)"/><text x="80" y="44" font-size="16" fill="#ffe9b0" stroke="none" font-weight="bold">♪</text>'],
+  energy: ['ENERGY', '<path d="M82 8 L52 44 H70 L62 70 L98 32 H79Z"/>'],
+  strength: ['STRENGTH', '<path d="M50 62 V34 Q50 24 58 24 V18 Q58 11 65 11 Q71 11 71 18 V14 Q71 8 77 8 Q83 8 83 14 V18 Q83 11 89 11 Q96 11 96 19 V40 Q96 62 74 62Z"/><path d="M50 44 H96"/>'],
+  gold: ['GOLD', '<circle cx="74" cy="38" r="24"/><circle cx="74" cy="38" r="17"/><text x="67" y="47" font-size="22" fill="#ffe9b0" stroke="none" font-weight="bold">●</text>'],
+  'toll-power': ['TOLL POWER', '<path d="M74 10 Q94 18 95 40 L99 52 H49 L53 40 Q54 18 74 10Z"/><rect x="66" y="4" width="16" height="9" rx="3"/><circle cx="74" cy="61" r="5"/><path d="M62 30 Q74 24 86 30"/>'],
+};
+
 export function cardArtSvg(card) {
   const hues = [205, 150, 38];
   const hue = hues[card.pitch];
   const noteY = [52, 34, 16][card.pitch];
-  const glyph = card.type === 'A' ? 'M52 62 L96 14 M96 62 L52 14' : card.type === 'S' ? 'M74 12 L104 24 V46 Q104 62 74 70 Q44 62 44 46 V24Z' : 'M74 8 L84 34 L112 36 L90 52 L98 70 L74 56 L50 70 L58 52 L36 36 L64 34Z';
+  const [word, glyph] = FAMILY_ART[cardFamily(card)];
   return `<svg viewBox="0 0 148 78" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="g${card.id}${card.up ? 'u' : ''}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="hsl(${hue} 65% 42%)"/><stop offset="1" stop-color="hsl(${hue + 24} 70% 18%)"/>
@@ -105,13 +163,16 @@ export function cardArtSvg(card) {
     <rect width="148" height="78" fill="url(#g${card.id}${card.up ? 'u' : ''})"/>
     <path d="M0 58 Q24 48 48 58 T96 58 T148 58 V78 H0Z" fill="rgba(255,255,255,.22)"/>
     <path d="M0 66 Q24 58 48 66 T96 66 T148 66 V78 H0Z" fill="rgba(0,0,0,.25)"/>
-    <path d="${glyph}" stroke="rgba(255,248,220,.92)" stroke-width="5" fill="rgba(255,248,220,.18)" stroke-linejoin="round"/>
+    <g stroke="rgba(255,248,220,.95)" stroke-width="4.5" fill="rgba(255,248,220,.20)"
+      stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))">${glyph}</g>
+    <text x="74" y="75" text-anchor="middle" font-size="8.5" letter-spacing="1.6"
+      fill="rgba(255,233,176,.95)" font-weight="bold">${word}</text>
     ${[0, 1, 2].map((p) => `<circle cx="${18 + p * 14}" cy="${[52, 34, 16][p]}" r="${p === card.pitch ? 7 : 4}" fill="${p === card.pitch ? '#ffe9b0' : 'rgba(255,255,255,.45)'}" stroke="#123"/>`).join('')}
     <text x="128" y="${noteY + 6}" font-size="17" fill="#ffe9b0" font-weight="bold">♪</text>
   </svg>`;
 }
 
-export function cardHtml(inst, { act = null, index = 0, small = false, disabled = false, selected = false, extra = '' } = {}) {
+export function cardHtml(inst, { act = null, index = 0, small = false, disabled = false, selected = false, extra = '', ringer = false } = {}) {
   const card = cardView(inst);
   const inner = `
     <span class="cost" title="Energy cost">${card.cost}</span>
@@ -121,7 +182,7 @@ export function cardHtml(inst, { act = null, index = 0, small = false, disabled 
     <div class="type-line">${TYPE_NAMES[card.type]} · ${esc(card.rarity)}</div>
     <div class="text">${card.text}</div>
     <div class="flavor">${esc(card.flavor)}</div>`;
-  const cls = `card rarity-${card.rarity}${small ? ' small' : ''}${card.up ? ' upgraded' : ''}${selected ? ' selected' : ''}${disabled ? ' unaffordable' : ''}`;
+  const cls = `card rarity-${card.rarity}${small ? ' small' : ''}${card.up ? ' upgraded' : ''}${selected ? ' selected' : ''}${disabled ? ' unaffordable' : ''}${ringer ? ' ringer' : ''}`;
   if (!act) return `<div class="${cls}">${inner}</div>`;
   return `<button type="button" class="${cls}" data-act="${act}" data-i="${index}" ${extra} ${disabled ? 'disabled' : ''}
     aria-label="${esc(card.name)}, cost ${card.cost}, ${PITCH_NAMES[card.pitch]} pitch">${inner}</button>`;
@@ -250,16 +311,32 @@ export function mapScreen(S) {
     const isReachable = reachable.has(node.id);
     const done = run.visited.includes(node.id);
     const here = run.pos === node.id;
+    // v2 de-overlap: v1 labelled every room under its node, so in the dense
+    // centre column each label sat on the next room. Now only rooms the player
+    // must tell apart carry a word label — special rooms (elite/shop/rest/
+    // treasure/boss), the reachable choices and YOU (with its room type, so a
+    // treasure you stand on is not mistaken for one you can still enter).
+    // Plain battle/event rooms are icon-only (the legend names the icons).
+    // Reachable + YOU labels sit ABOVE their node, special labels below, each
+    // on a dark pill so edges passing behind stay readable.
+    const special = ['elite', 'shop', 'rest', 'treasure', 'boss'].includes(node.type);
+    let label = '';
+    if (here) label = `<span class="node-lab above you-lab">YOU · ${NODE_LABELS[node.type].toUpperCase()}</span>`;
+    else if (isReachable) label = `<span class="node-lab above reach-lab">${NODE_LABELS[node.type].toUpperCase()} ▸ ENTER</span>`;
+    else if (node.type === 'boss') label = `<span class="node-lab boss-lab">${NODE_LABELS[node.type].toUpperCase()}</span>`;
+    // Special-room labels sit beside the node (rows are too tightly stacked
+    // vertically for a label under each one), flipping side near the edge.
+    else if (special) label = `<span class="node-lab ${p.left > 80 ? 'side-l' : 'side-r'}">${NODE_LABELS[node.type].toUpperCase()}</span>`;
     return `<button type="button" class="map-node ${node.type} ${done ? 'done' : ''} ${here ? 'here' : ''} ${isReachable ? 'reachable' : ''}"
       style="left:${p.left}%;top:${p.top}%" data-act="enter-node" data-id="${node.id}" ${isReachable ? '' : 'disabled'}
       title="${NODE_LABELS[node.type]}${here ? ' (you are here)' : isReachable ? ' — click to enter' : ''}"
-      aria-label="${NODE_LABELS[node.type]} room${isReachable ? ', reachable' : ''}">${NODE_ICONS[node.type]}
-      <span class="node-lab">${here ? 'YOU' : NODE_LABELS[node.type].toUpperCase()}</span></button>`;
+      aria-label="${NODE_LABELS[node.type]} room${isReachable ? ', reachable' : ''}">${NODE_ICONS[node.type]}${label}</button>`;
   }).join('');
   return `<section class="screen">${backdropHtml()}${topbarHtml(run)}
     <div class="map-head">
-      <div><h2>${esc(ACTS[run.act - 1].name)}</h2><p class="act-sub">${esc(ACTS[run.act - 1].sub)} Choose a glowing room; every road ends at the boss.</p></div>
+      <div><h2>${esc(ACTS[run.act - 1].name)}</h2><p class="act-sub">${esc(ACTS[run.act - 1].sub)} <b>Gold-ringed rooms are reachable now</b> — click one to enter; every road ends at the boss.</p></div>
       <div class="map-legend">
+        <span class="legend-reach">◎ Reachable now</span>
         ${Object.keys(NODE_ICONS).map((t) => `<span><b>${NODE_ICONS[t]}</b> ${NODE_LABELS[t]}</span>`).join('')}
       </div>
     </div>
@@ -290,13 +367,19 @@ export function combatScreen(S) {
       <div class="statuses">${statusChips(enemy)}</div>
     </button>`;
   }).join('');
+  // v2: when two notes of a scale are already played, the hand cards whose
+  // pitch would ring the Toll glow brass ("ringer"), so the signature play
+  // is visible in the hand itself, not only in the bell meter.
+  const seq = combat.seq.slice(-2);
+  const ringerPitch = seq.length === 2 && seq[1] === 1 && seq[0] !== 1 ? (seq[0] === 0 ? 2 : 0) : null;
   const hand = combat.hand.map((inst, i) => {
     const card = cardView(inst);
     return cardHtml(inst, {
       act: 'play-card', index: i,
       disabled: card.cost > combat.energy,
       selected: combat.selected === i,
-      extra: `title="Key ${i + 1}"`,
+      ringer: ringerPitch !== null && card.pitch === ringerPitch && card.cost <= combat.energy,
+      extra: `title="Key ${i + 1}${ringerPitch !== null && card.pitch === ringerPitch ? ' — rings the Toll!' : ''}"`,
     });
   }).join('') || '<p style="color:var(--dim);font-size:18px;padding-bottom:90px">Hand empty — end the turn to draw.</p>';
   const logLines = combat.log.slice(-7).map((l) => `<div class="${l.cls}">${l.text}</div>`).join('');

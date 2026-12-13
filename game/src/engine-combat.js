@@ -204,7 +204,8 @@ export function playCard(run, combat, handIndex, targetUid) {
   combat.hand.splice(handIndex, 1);
   combat.cardsPlayed++;
   combat.selected = null;
-  log(combat, `You play <b>${card.name}</b> (${PITCH_NAMES[card.pitch]}).`);
+  // v2: pitch class so the log shows a coloured note icon per pitch played.
+  log(combat, `You play <b>${card.name}</b> (${PITCH_NAMES[card.pitch]}).`, `pitch-line log-${PITCH_NAMES[card.pitch].toLowerCase()}`);
   const fx = combat.weak > 0 && card.fx.dmg
     ? { ...card.fx, dmg: Math.floor(card.fx.dmg * 0.75) } : card.fx;
   applyEffects(run, combat, fx, targetUid, events, card.name);

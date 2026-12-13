@@ -33,7 +33,10 @@ a pitch-balanced deck rings, a lopsided deck hums one note forever.
 - Status effects (Block, Strength, Poison, Weak, Vulnerable), card rewards and
   skipping, shops with card removal, rest-site healing/upgrading, save/continue
   between rooms, settings (sound, screen shake), keyboard play (1–5, Space, D, Esc)
-- All art is generated SVG, all sound is synthesized — zero asset files, offline
+- All art is generated SVG, all sound is synthesized — zero asset files, offline.
+  Card art carries an effect-family glyph (strike, multi-hit, poison, hex, block,
+  heal, draw, energy, Toll power…) derived from the card's own effect table, and
+  a hand card whose pitch would ring the Toll right now glows brass
 
 ## Layout
 

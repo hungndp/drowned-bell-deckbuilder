@@ -484,7 +484,9 @@ function stageShot(name, seed) {
   run.gold = 187;
   run.tolls = 9;
   run.hp = 54;
-  run.maxHp = 84;
+  // v2 consistency: Mara's hero-screen max is 72 and none of the staged
+  // relics grant Max HP, so the staged max stays 72 (v1 showed 54/84).
+  run.maxHp = 72;
   for (const id of ['pocket-bell', 'divers-lamp', 'echo-shell', 'salt-cake', 'tuning-fork']) gainRelic(run, id);
   run.potions = ['fire-flask', 'storm-draught', 'iron-tonic'];
   const extraDeck = ['resonant-blade', 'crescendo', 'barnacle-shell', 'siren-note', 'tide-slap',
@@ -522,20 +524,28 @@ function stageShot(name, seed) {
     const [elite, minion] = combat.enemies;
     Object.assign(elite, { defId: 'organist-ghost', name: 'The Organist', shape: 'wisp', hue: 255, kind: 'elite', hp: 61, maxHp: 86, poison: 3, vuln: 1, moveIdx: 2 });
     if (minion) Object.assign(minion, { defId: 'pipe-serpent', name: 'Pipe Serpent', shape: 'serpent', hue: 150, kind: 'normal', hp: 38, maxHp: 56, block: 6, moveIdx: 0 });
-    combat.hand = ['tide-slap', 'resonant-blade', 'crescendo', 'barnacle-shell', 'siren-note']
+    // v2 consistency (the v1 cover contradicted itself): the log says Tide
+    // Slap (Low, cost 1) and Resonant Blade (Mid, cost 1, draws 1) were
+    // PLAYED this turn, so neither is still in hand, energy is 3−2 = 1/3,
+    // the hand is 5−2+1 = 4 cards, Block is 0 (neither played card grants
+    // any; Strength 1 persists from earlier), and hand+draw+discard = the
+    // 22-card deck. The two High cards that cost ≤1 glow as Toll ringers;
+    // Crescendo+ (High, cost 2) is visibly unaffordable at 1 energy.
+    combat.hand = ['crescendo', 'barnacle-shell', 'siren-note', 'gull-strike']
       .map((id) => makeCardInstance(id));
-    combat.hand[2].up = true;
-    combat.drawPile = run.deck.slice(0, 14);
-    combat.discard = run.deck.slice(14, 21);
-    combat.energy = 3;
-    combat.block = 9;
+    combat.hand[0].up = true;
+    combat.drawPile = run.deck.slice(0, 11);
+    combat.discard = [makeCardInstance('tide-slap'), makeCardInstance('resonant-blade'),
+      ...run.deck.slice(11, 16)];
+    combat.energy = 1;
+    combat.block = 0;
     combat.str = 1;
     combat.turn = 4;
     combat.seq = [0, 1]; // Low → Mid played; a High card rings the bell
     combat.log = [
-      { text: 'You play <b>Tide Slap</b> (Low).', cls: '' },
-      { text: 'You play <b>Resonant Blade</b> (Mid).', cls: '' },
-      { text: '♪ One <b>High</b> note rings the bell!', cls: 'toll-line' },
+      { text: 'You play <b>Tide Slap</b> (Low), 8 dmg.', cls: 'pitch-line log-low' },
+      { text: 'You play <b>Resonant Blade</b> (Mid), draw 1.', cls: 'pitch-line log-mid' },
+      { text: '♪ One <b>High</b> note rings the bell! (1 energy left)', cls: 'toll-line' },
     ];
     S.combat = combat;
     S.screen = 'combat';
